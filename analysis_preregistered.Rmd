@@ -1,0 +1,124 @@
+---
+title: "Analysis_clean"
+author: "Victoria Oldemburgo de Mello"
+date: "2025-11-22"
+output: pdf_document
+---
+
+```{r}
+
+library(tidyverse)
+getwd()
+df <- read.csv("data/df_clean2.csv")
+
+```
+
+
+Did the type of chatbot influence the amount of behavioral trust?
+```{r}
+# cleaning up trust first
+#mapping <- c('1 tokens' = 1, '2 tokens' = 2, '3 tokens' = 3, '4 tokens' = 4, '5 tokens' = 5)
+#df <- df %>%
+#  mutate(trust. =  recode(trust., !!!mapping))
+
+t.test(df$trust.[df$chatbot=="psych"], df$trust.[df$chatbot=="neutral"])
+
+library(effsize)
+cohen.d(df$trust.[df$chatbot=="psych"], df$trust.[df$chatbot=="neutral"])
+
+```
+yes?!
+
+
+What about self-reported trust?
+```{r}
+t.test(df$capable[df$chatbot=="psych"], df$capable[df$chatbot=="neutral"])
+t.test(df$ethical[df$chatbot=="psych"], df$ethical[df$chatbot=="neutral"])
+t.test(df$sincere[df$chatbot=="psych"], df$sincere[df$chatbot=="neutral"])
+t.test(df$reliable[df$chatbot=="psych"], df$reliable[df$chatbot=="neutral"])
+
+cohen.d(df$capable[df$chatbot=="psych"], df$capable[df$chatbot=="neutral"], na.rm = TRUE)
+cohen.d(df$ethical[df$chatbot=="psych"], df$ethical[df$chatbot=="neutral"], na.rm = TRUE)
+cohen.d(df$sincere[df$chatbot=="psych"], df$sincere[df$chatbot=="neutral"], na.rm = TRUE)
+cohen.d(df$reliable[df$chatbot=="psych"], df$reliable[df$chatbot=="neutral"], na.rm = TRUE)
+
+```
+
+Experienced emotions
+```{r}
+t.test(df$outrage[df$chatbot=="psych"], df$outrage[df$chatbot=="neutral"])
+cohen.d(df$outrage[df$chatbot=="psych"], df$outrage[df$chatbot=="neutral"], na.rm = TRUE)
+
+t.test(df$emotion[df$chatbot=="psych"], df$emotion[df$chatbot=="neutral"])
+cohen.d(df$emotion[df$chatbot=="psych"], df$emotion[df$chatbot=="neutral"], na.rm = TRUE)
+
+```
+# Plots
+
+```{r}
+df_long <- gather(df, key = "key", value = "value", capable:reliable)
+
+results <- df_long %>%
+  group_by(key) %>%
+  group_by(chatbot, .add = TRUE) %>%
+  summarise(
+    mean = mean(value, na.rm = TRUE),
+    sd = sd(value, na.rm = TRUE),
+    n = n(),
+    se = sd / sqrt(n)
+  ) %>%
+  select(chatbot, mean, se)
+
+results$chatbot[results$chatbot=="psych"] <- "Anthropomorphized"
+results$chatbot[results$chatbot=="neutral"] <- "Neutral"
+
+results$chatbot <- as.factor(results$chatbot)
+results$key <- as.factor(results$key)
+
+ggplot(data=results, aes(x=mean, y=key, colour=chatbot)) +
+  geom_pointrange(aes(xmin = mean - se, xmax = mean + se)) +
+  theme_minimal() +
+  labs(x = "",
+       y = "") +
+  theme(panel.grid = element_blank(),
+        plot.title = element_text(hjust = 0.5),
+        plot.margin = unit(c(5, 5, 5, 5), "pt"),
+        axis.text.x = element_blank(),
+        text = element_text(family = "Helvetica Light"),
+        axis.text.y = element_text(family = "Helvetica Light")) +
+  scale_colour_manual(labels=c("Anthropomorphized", "Neutral"),
+                      values=c("#70e092", "#f2857e"))
+```
+
+
+```{r}
+df_long <- gather(df, key = "key", value = "value", trust.)
+
+results <- df_long %>%
+  group_by(key) %>%
+  group_by(chatbot, .add = TRUE) %>%
+  summarise(
+    mean = mean(value, na.rm = TRUE),
+    sd = sd(value, na.rm = TRUE),
+    n = n(),
+    se = sd / sqrt(n)
+  ) %>%
+  select(chatbot, mean, se)
+
+# results$chatbot[results$chatbot=="psych"] <- "anthropomorphized"
+
+results$chatbot <- as.factor(results$chatbot)
+results$key <- as.factor(results$key)
+
+# Assuming 'results' is your data frame and it has 'key' as a factor with levels for the rows you want
+ggplot(data=results, aes(x=mean, y=key, colour=chatbot)) +
+  geom_pointrange(aes(xmin=mean - se, xmax=mean + se), position=position_dodge(width=1.2)) +
+  theme_minimal() +
+  labs(x="Number of tokens sent", y="") +
+  theme(panel.grid = element_blank(),
+    plot.title=element_text(hjust=0.5),
+        plot.margin=unit(c(3, 3, 3, 3), "pt"),
+        axis.text.y=element_blank(),
+    text = element_text(family = "Helvetica Light")) +
+  scale_colour_manual(labels=c("Neutral", "Anthropomorphized"), values=c("#f2857e", "#70e092"))
+```
